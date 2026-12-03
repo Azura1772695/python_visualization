@@ -1,15 +1,81 @@
 """Complete the four original visualization tasks. Keep plotting separate from fitting."""
 
+import numpy as np
+from matplotlib.colors import ListedColormap
+
+
 # Task #1, slides 43–46 — 2D decision regions
 def plot_regions(ax, xx, yy, region, X, y):
-    # TODO A: contourf for predicted labels, scatter for measured labels, axis units.
-    raise NotImplementedError("TODO A: 2D decision regions")
+    """Plot predicted Iris classes and the measured samples in feature space."""
+    class_names = ("setosa", "versicolor", "virginica")
+    point_colors = ("#2878B5", "#F28E2B", "#59A14F")
+    region_colors = ("#CFE4F3", "#FAD8B2", "#CFE8CC")
+
+    ax.contourf(
+        xx,
+        yy,
+        region,
+        levels=np.arange(-0.5, 3.5, 1),
+        cmap=ListedColormap(region_colors),
+        alpha=0.8,
+    )
+
+    for class_id, (class_name, color) in enumerate(
+        zip(class_names, point_colors)
+    ):
+        mask = y == class_id
+        ax.scatter(
+            X[mask, 0],
+            X[mask, 1],
+            c=color,
+            edgecolors="black",
+            linewidths=0.6,
+            s=36,
+            label=class_name,
+        )
+
+    ax.set(
+        xlim=(xx.min(), xx.max()),
+        ylim=(yy.min(), yy.max()),
+        xlabel="Petal length (cm)",
+        ylabel="Petal width (cm)",
+        title="Predicted regions and observed species",
+    )
+    ax.legend(title="Observed species", loc="upper left")
+    ax.grid(alpha=0.2)
 
 
 # Task #1, slides 47–49 — probability maps for each classifier
 def plot_probabilities(axes, xx, yy, probabilities, class_names):
-    # TODO B: one panel per class, same 0..1 levels and meaningful colorbars.
-    raise NotImplementedError("TODO B: class probability maps")
+    """Plot one prediction-probability map for each Iris class."""
+    if probabilities.shape[-1] != len(class_names):
+        raise ValueError("Probability columns must match the supplied class names.")
+
+    levels = np.linspace(0.0, 1.0, 11)
+    for class_index, (ax, class_name) in enumerate(zip(axes, class_names)):
+        probability_map = ax.contourf(
+            xx,
+            yy,
+            probabilities[:, :, class_index],
+            levels=levels,
+            cmap="viridis",
+            vmin=0.0,
+            vmax=1.0,
+        )
+        colorbar = ax.figure.colorbar(
+            probability_map,
+            ax=ax,
+            ticks=np.linspace(0.0, 1.0, 6),
+        )
+        colorbar.set_label("Predicted probability")
+
+        ax.set(
+            xlim=(xx.min(), xx.max()),
+            ylim=(yy.min(), yy.max()),
+            xlabel="Petal length (cm)",
+            ylabel="Petal width (cm)",
+            title=f"P({class_name})",
+        )
 
 
 # Task #2, slides 50–52 — binary decision plane
