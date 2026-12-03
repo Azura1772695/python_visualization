@@ -2,6 +2,7 @@
 
 import numpy as np
 from matplotlib.colors import ListedColormap
+from matplotlib.ticker import FormatStrFormatter
 
 
 # Task #1, slides 43–46 — 2D decision regions
@@ -175,9 +176,88 @@ def plot_boundary_3d(ax, model, X, y):
 
 # Task #3, slide 53 — probabilities in 3D
 def plot_probability_3d(ax, model, X, y):
-    # TODO D: sample a 3D grid and show a class probability with a fixed scale.
-    # Supplement the volume with slices if helpful. Label all three features.
-    raise NotImplementedError("TODO D: 3D probability view")
+    """Color a 3D probe grid by the fitted probability of virginica."""
+    virginica_columns = np.flatnonzero(model.classes_ == 2)
+    if virginica_columns.size != 1:
+        raise ValueError("The fitted model must contain virginica class 2.")
+    virginica_column = virginica_columns[0]
+
+    # Match the probe volume and tick ranges shown in the Task 3 reference.
+    lower = np.array([2.0, 3.0, 1.0])
+    upper = np.array([3.8, 7.0, 2.6])
+    x2_values = np.linspace(lower[0], upper[0], 11)
+    x3_values = np.linspace(lower[1], upper[1], 15)
+    x4_values = np.linspace(lower[2], upper[2], 11)
+    x2_grid, x3_grid, x4_grid = np.meshgrid(
+        x2_values,
+        x3_values,
+        x4_values,
+        indexing="ij",
+    )
+    probes = np.column_stack(
+        (x2_grid.ravel(), x3_grid.ravel(), x4_grid.ravel())
+    )
+    probabilities = model.predict_proba(probes)[:, virginica_column]
+
+    probability_points = ax.scatter(
+        probes[:, 0],
+        probes[:, 1],
+        probes[:, 2],
+        c=probabilities,
+        cmap="viridis",
+        vmin=0.0,
+        vmax=1.0,
+        marker="s",
+        s=9,
+        alpha=0.28,
+        edgecolors="none",
+        depthshade=False,
+    )
+
+    species = (
+        (1, "versicolor (observed)", "#D95F02"),
+        (2, "virginica (observed)", "#009E73"),
+    )
+    for class_id, label, color in species:
+        mask = y == class_id
+        ax.scatter(
+            X[mask, 0],
+            X[mask, 1],
+            X[mask, 2],
+            c=color,
+            marker="o",
+            s=34,
+            edgecolors="#202020",
+            linewidths=0.6,
+            depthshade=False,
+            label=label,
+        )
+
+    colorbar = ax.figure.colorbar(
+        probability_points,
+        ax=ax,
+        pad=0.12,
+        shrink=0.72,
+        ticks=(0.0, 0.5, 1.0),
+    )
+    colorbar.set_label("P(virginica) at probe")
+
+    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 1.02))
+    ax.set(
+        xlim=(lower[0], upper[0]),
+        ylim=(lower[1], upper[1]),
+        zlim=(lower[2], upper[2]),
+        xlabel=r"$x_2$ · sepal width (cm)",
+        ylabel=r"$x_3$ · petal length (cm)",
+        zlabel=r"$x_4$ · petal width (cm)",
+        title="P(virginica) on a 3D probe grid",
+    )
+    ax.set_box_aspect((1.1, 1.4, 1.0))
+    ax.view_init(elev=24, azim=-125)
+    ax.set_xticks(np.arange(2.0, 3.76, 0.25))
+    ax.set_yticks(np.arange(3.0, 7.01, 0.5))
+    ax.set_zticks(np.arange(1.0, 2.61, 0.2))
+    ax.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
 
 
 # Task #4, slides 54–57 — optional hook for a saved-state extension
